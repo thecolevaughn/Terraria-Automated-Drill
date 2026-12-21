@@ -62,6 +62,35 @@ namespace AutomatedDrillTests
 			Teleport(Stage.PlayerStart);
 			yield return 90;
 
+			// Make the drill the ordinary way: materials in the inventory, an anvil beside the player.
+			Me.inventory[0].TurnToAir();
+			WorldGen.PlaceTile(Stage.Face - 12, Stage.Floor, TileID.Anvils, mute: true, forced: true);
+			Me.inventory[1] = new Item(ItemID.IronBar, 20);
+			Me.inventory[2] = new Item(ItemID.GoldBar, 8);
+			Me.inventory[3] = new Item(ItemID.StoneBlock, 50);
+			Main.playerInventory = true;
+			yield return 30;
+			int recipe = Array.FindIndex(Main.availableRecipe, 0, Main.numAvailableRecipes, index => Main.recipe[index].createItem.ModItem is DrillItem);
+			Check("the drill shows up as craftable at an anvil", recipe >= 0, $"available={Main.numAvailableRecipes}");
+			Main.focusRecipe = recipe;
+			Main.recFastScroll = true;
+			yield return 30;
+			// Where the game draws the focused recipe.
+			Vector2 craftButton = new Vector2(46, 406 + (Main.screenHeight - 600) / 2);
+			MoveTo(craftButton);
+			yield return 10;
+			Shot("00-crafting");
+			yield return 5;
+			foreach (var step in Each(ClickAt(craftButton))) yield return step;
+			Check("clicking it crafts the drill", Main.mouseItem.ModItem is DrillItem, $"cursor={Main.mouseItem.Name}");
+			Check("and uses the materials", InventoryCount(item => item.type is ItemID.IronBar or ItemID.GoldBar or ItemID.StoneBlock) == 0);
+			Me.inventory[0] = Main.mouseItem.Clone();
+			Main.mouseItem.TurnToAir();
+			Me.inventory[58].TurnToAir();
+			Main.playerInventory = false;
+			Me.selectedItem = 0;
+			yield return 20;
+
 			Point target = DeployTile;
 			MoveTo(TileOnScreen(target.X, target.Y));
 			yield return 10;

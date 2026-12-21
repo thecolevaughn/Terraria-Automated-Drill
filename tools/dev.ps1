@@ -6,13 +6,18 @@ Build and test helper.
   powershell -File tools\dev.ps1 ui        build, then open the game and let the test driver click through it
   powershell -File tools\dev.ps1 mp        build, then run a dedicated server with two game clients
   powershell -File tools\dev.ps1 gif       build, record a playthrough and write assets\gameplay.gif (needs ffmpeg)
+  powershell -File tools\dev.ps1 compat    build, then run test and ui with copies of your enabled mods loaded too
 
-Nothing here reads or writes your real Terraria saves or mod list.
+Everything runs in an isolated save folder. Only compat looks at your real tModLoader folder, and only to
+read your mod list and copy mods out of it.
 #>
 param(
-    [Parameter(Position = 0)][ValidateSet('build', 'test', 'ui', 'gif', 'mp')][string]$Command = 'build',
+    [Parameter(Position = 0)][ValidateSet('build', 'test', 'ui', 'gif', 'mp', 'compat')][string]$Command = 'build',
     [string]$TmlDir = 'C:\Program Files (x86)\Steam\steamapps\common\tModLoader',
-    [string]$Sandbox
+    [string]$Sandbox,
+    # For compat: your own Mods folder, and where Steam keeps Workshop mods.
+    [string]$ModsDir = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'My Games\Terraria\tModLoader\Mods'),
+    [string]$WorkshopDir = (Join-Path $TmlDir '..\..\workshop\content\1281930')
 )
 $ErrorActionPreference = 'Stop'
 # $PSScriptRoot is empty inside param defaults on Windows PowerShell 5.1 with -File, so resolve here.
@@ -198,7 +203,61 @@ function ConvertTo-Gif {
     'wrote {0} ({1:n1} MB)' -f $out, ((Get-Item $out).Length / 1MB)
 }
 
+# Copies every enabled mod into the isolated folder "compat", next to the drill and its test mod.
+function Initialize-ModSet([string]$Folder) {
+    New-Item -ItemType Directory -Force "$Folder\Mods", "$Folder\Worlds" | Out-Null
+    Get-ChildItem "$Folder\Mods" -Filter *.tmod | Remove-Item
+
+    $available = @{}
+    foreach ($item in Get-ChildItem $WorkshopDir -Directory -ErrorAction SilentlyContinue) {
+        # Workshop items keep one folder per tModLoader version; take the newest.
+        $newest = Get-ChildItem $item.FullName -Recurse -Filter *.tmod |
+            Sort-Object { if ($_.Directory.Name -match '^\d+\.\d+') { [version]$matches[0] } else { [version]'0.0' } } |
+            Select-Object -Last 1
+        if ($newest) { $available[$newest.BaseName] = $newest.FullName }
+    }
+    foreach ($file in Get-ChildItem $ModsDir -Filter *.tmod) { $available[$file.BaseName] = $file.FullName }
+
+    $enabled = @(Get-Content "$ModsDir\enabled.json" -Raw | ConvertFrom-Json) | ForEach-Object { $_ } |
+        Where-Object { $_ -notlike 'AutomatedDrill*' }
+    $copied = @()
+    foreach ($name in $enabled) {
+        if ($available[$name]) { Copy-Item $available[$name] "$Folder\Mods\$name.tmod"; $copied += $name }
+        else { Write-Warning "enabled mod not found, skipped: $name" }
+    }
+    Copy-Item "$save\Mods\AutomatedDrill.tmod", "$save\Mods\AutomatedDrillTests.tmod" "$Folder\Mods"
+    ConvertTo-Json @($copied + 'AutomatedDrill' + 'AutomatedDrillTests') | Set-Content "$Folder\Mods\enabled.json" -Encoding ascii
+    Write-Host "loading $($copied.Count) other mods alongside the drill"
+}
+
+# Some mods start helper servers (subworlds) that outlive the one that launched them.
+function Stop-SandboxServers([string]$Folder) {
+    Get-CimInstance Win32_Process -Filter "Name='dotnet.exe'" |
+        Where-Object { $_.CommandLine -like "*tModLoader.dll*$Folder*" } |
+        ForEach-Object { Stop-Process -Id $_.ProcessId -Force -Confirm:$false }
+}
+
 Build
+if ($Command -eq 'compat') {
+    $compat = Join-Path $Sandbox 'compat'
+    Stop-SandboxServers $compat
+    Initialize-ModSet $compat
+    $save = $compat
+    $script:failed = $false
+    # Some mods read the hardware mouse directly, so the test driver has to move the real cursor.
+    $env:DRILL_REAL_MOUSE = '1'
+    try {
+        Invoke-Phase main
+        Invoke-Phase save
+        Invoke-Phase load
+        Confirm-DemoWorld
+        Invoke-Client ui 900
+    } finally {
+        $env:DRILL_REAL_MOUSE = $null
+        Stop-SandboxServers $compat
+    }
+    if ($script:failed) { exit 1 }
+}
 if ($Command -eq 'mp') {
     Set-Content "$save\Mods\enabled.json" '["AutomatedDrill","AutomatedDrillTests"]' -Encoding ascii
     $script:failed = $false

@@ -101,6 +101,12 @@ namespace AutomatedDrillTests
 			Main.hasFocus = true;
 			int x = (int)_mouse.X;
 			int y = (int)_mouse.Y;
+
+			// Some mod sets read the hardware mouse again later in the tick. For those runs, move the real cursor
+			// along with the virtual one. Opt in only: it takes over the pointer while the test is running.
+			if (Environment.GetEnvironmentVariable("DRILL_REAL_MOUSE") == "1") {
+				Microsoft.Xna.Framework.Input.Mouse.SetPosition(x, y);
+			}
 			Main.mouseX = x;
 			Main.mouseY = y;
 			PlayerInput.MouseX = x;

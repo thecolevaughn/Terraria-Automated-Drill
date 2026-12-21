@@ -45,7 +45,8 @@ function Invoke-Tml([string[]]$Arguments, [string]$Log, [int]$TimeoutSeconds = 6
 function Build {
     Push-Location "$repo\AutomatedDrill"
     try {
-        dotnet build -v q -nologo "-p:tMLDir=$TmlDir" "-p:ExtraBuildModFlags=-tmlsavedirectory $save"
+        # Release, so what gets tested is what gets shipped: save\Mods\AutomatedDrill.tmod.
+        dotnet build -c Release -v q -nologo "-p:tMLDir=$TmlDir" "-p:ExtraBuildModFlags=-tmlsavedirectory $save"
         if ($LASTEXITCODE -ne 0) { throw 'the mod failed to build' }
     } finally { Pop-Location }
 

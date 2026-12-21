@@ -149,8 +149,9 @@ Tests run in their own save folder (`..\_testdata`), never your real one.
 | `tools/` | Build and test helper, sprite generator, banner generator |
 | `assets/` | Pictures for this page |
 
-More: [ARCHITECTURE.md](ARCHITECTURE.md) · [MODDING_KNOWLEDGE.md](MODDING_KNOWLEDGE.md) · [CHANGELOG.md](CHANGELOG.md) ·
-[TODO.md](TODO.md) (roadmap) · [PROJECT_PROGRESS.md](PROJECT_PROGRESS.md)
+More: [TESTING.md](TESTING.md) (install and try it) · [ARCHITECTURE.md](ARCHITECTURE.md) ·
+[MODDING_KNOWLEDGE.md](MODDING_KNOWLEDGE.md) · [CHANGELOG.md](CHANGELOG.md) · [TODO.md](TODO.md) (roadmap) ·
+[PROJECT_PROGRESS.md](PROJECT_PROGRESS.md)
 
 ## License
 

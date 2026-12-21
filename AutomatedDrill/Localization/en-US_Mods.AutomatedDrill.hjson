@@ -1,0 +1,78 @@
+Items: {
+	DrillItem: {
+		DisplayName: Automated Mining Drill
+		Tooltip:
+			'''
+			Places a floating drill that tunnels sideways and keeps what it digs
+			Right click a placed drill to control it
+			'''
+	}
+
+	StandardHead: {
+		DisplayName: Standard Mining Head
+		Tooltip: Fit it from a drill's window
+	}
+
+	WideHead: {
+		DisplayName: Wide Mining Head
+		Tooltip: Fit it from a drill's window
+	}
+
+	PrecisionHead: {
+		DisplayName: Precision Mining Head
+		Tooltip: Fit it from a drill's window
+	}
+
+	AdvancedHead: {
+		DisplayName: Advanced Mining Head
+		Tooltip: Fit it from a drill's window
+	}
+}
+
+Tooltips: {
+	Head: "Fitted head: {0}"
+	Cargo: "Cargo: {0} items"
+	Tunnel: Cuts a tunnel {0} tiles tall
+	Power: "{0}% pickaxe power"
+}
+
+UI: {
+	Title: Automated Drill
+	Start: Start
+	Stop: Stop
+	Turn: Turn around
+	TakeAll: Take all
+	PickUp: Pick up
+	SortKind: "Sort: kind"
+	SortName: "Sort: name"
+	SortCount: "Sort: count"
+	Cargo: "Cargo: {0} items, {1} kinds"
+	HeadStats: "{0} - {1} tall, {2}% power"
+	SwapHint: Click to fit the head you are holding
+	Left: left
+	Right: right
+	Off: Stopped, facing {0}
+	Starting: Starting up
+	Drilling: Drilling {0}
+	Moving: Advancing {0}
+	BlockedNone: Stuck
+	BlockedUnbreakable: "Stuck: unbreakable block ahead"
+	BlockedNeedsPower: "Stuck: this head is too weak for the block ahead"
+	BlockedProtected: "Stuck: something it must not break is ahead"
+	BlockedWorldEdge: "Stuck: edge of the world"
+	BlockedDrillInTheWay: "Stuck: another drill is in the way"
+	Hover: "Automated Drill - {0} ({1} items). Right click to open."
+}
+
+Messages: {
+	OutOfBounds: Too close to the edge of the world.
+	NoRoom: Not enough room. A drill needs a clear space 3 wide and 2 tall.
+	DrillThere: There is already a drill there.
+	AlreadyDeployed: This drill is already placed somewhere in this world.
+	TooFar: That is too far away.
+	OtherWorld: This drill's cargo is in another world. Place it there.
+	Gone: That drill is no longer there.
+	UnknownHead: That is not a mining head.
+	SameHead: That head is already fitted.
+	InventoryFull: Your inventory is full.
+}

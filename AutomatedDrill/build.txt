@@ -1,0 +1,6 @@
+displayName = Automated Mining Drill
+author = thecolevaughn
+version = 1.0.0
+homepage = https://github.com/thecolevaughn/Terraria-Automated-Drill
+side = Both
+buildIgnore = *.csproj, *.user, obj\*, bin\*, .vs\*, Properties\*

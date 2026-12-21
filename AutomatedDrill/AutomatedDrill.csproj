@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Inside tModLoader's ModSources folder the first import is used. Anywhere else, set tMLDir to your install. -->
+  <PropertyGroup>
+    <tMLDir Condition="'$(tMLDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\tModLoader</tMLDir>
+  </PropertyGroup>
+  <Import Project="..\tModLoader.targets" Condition="Exists('..\tModLoader.targets')" />
+  <Import Project="$(tMLDir)\tMLMod.targets" Condition="!Exists('..\tModLoader.targets')" />
+  <PropertyGroup>
+    <AssemblyName>AutomatedDrill</AssemblyName>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+</Project>

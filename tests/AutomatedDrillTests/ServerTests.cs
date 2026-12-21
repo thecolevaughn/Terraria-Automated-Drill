@@ -31,6 +31,12 @@ namespace AutomatedDrillTests
 				return;
 			}
 
+			// The multiplayer run only needs the scene; the server then stays up for the clients.
+			if (phase == "mp") {
+				Stage.Build();
+				return;
+			}
+
 			try {
 				_player = new Player { active = true, name = "Tester" };
 				switch (phase) {

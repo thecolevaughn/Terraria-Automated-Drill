@@ -4,11 +4,12 @@ Build and test helper.
   powershell -File tools\dev.ps1 build     compile the mod and the test mod into an isolated save folder
   powershell -File tools\dev.ps1 test      build, then run the headless server tests (including a restart)
   powershell -File tools\dev.ps1 ui        build, then open the game and let the test driver click through it
+  powershell -File tools\dev.ps1 mp        build, then run a dedicated server with two game clients
 
 Nothing here reads or writes your real Terraria saves or mod list.
 #>
 param(
-    [Parameter(Position = 0)][ValidateSet('build', 'test', 'ui', 'gif')][string]$Command = 'build',
+    [Parameter(Position = 0)][ValidateSet('build', 'test', 'ui', 'gif', 'mp')][string]$Command = 'build',
     [string]$TmlDir = 'C:\Program Files (x86)\Steam\steamapps\common\tModLoader',
     [string]$Sandbox
 )
@@ -109,7 +110,83 @@ function Invoke-Client([string]$Script, [int]$TimeoutSeconds = 420) {
     if ($result -notcontains 'ALL PASSED') { $script:failed = $true }
 }
 
+function Start-Tml([string]$Arguments, [string]$Log, [hashtable]$Environment, [switch]$Hidden) {
+    foreach ($name in $Environment.Keys) { Set-Item "env:$name" $Environment[$name] }
+    $empty = Join-Path $Sandbox 'stdin.txt'
+    if (-not (Test-Path $empty)) { New-Item -ItemType File $empty | Out-Null }
+    $extra = @{}
+    if ($Hidden) { $extra = @{ WindowStyle = 'Hidden'; RedirectStandardInput = $empty } }
+    try {
+        $p = Start-Process dotnet -ArgumentList "tModLoader.dll $Arguments" -WorkingDirectory $TmlDir -PassThru `
+            -RedirectStandardOutput $Log -RedirectStandardError "$Log.err" @extra
+    } finally { foreach ($name in $Environment.Keys) { Remove-Item "env:$name" } }
+    $null = $p.Handle
+    $p
+}
+
+function Wait-For([scriptblock]$Condition, [int]$Seconds, $Process) {
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        if (& $Condition) { return $true }
+        if ($Process -and $Process.HasExited) { return $false }
+        Start-Sleep -Seconds 2
+    }
+    $false
+}
+
+# A dedicated server, then player A, then player B once A's drill has stopped.
+function Invoke-Multiplayer {
+    $sync = Join-Path $Sandbox 'sync'
+    Remove-Item $sync -Recurse -Force -ErrorAction SilentlyContinue
+    New-Item -ItemType Directory -Force $sync | Out-Null
+    foreach ($client in 'a', 'b') {
+        $dir = Join-Path $Sandbox "client-$client"
+        New-Item -ItemType Directory -Force "$dir\Mods" | Out-Null
+        Copy-Item "$save\Mods\*.tmod", "$save\Mods\enabled.json" "$dir\Mods" -Force
+        Set-GameConfig
+        Copy-Item "$save\config.json" "$dir\config.json" -Force
+        Remove-Item (Join-Path $Sandbox "results-mp-$client.txt") -ErrorAction SilentlyContinue
+    }
+
+    $processes = @()
+    try {
+        $serverLog = Join-Path $Sandbox 'server-mp.log'
+        $server = Start-Tml "-server -tmlsavedirectory $save -world $save\Worlds\DrillDemo.wld -port 7792 -noupnp" $serverLog @{ DRILL_TEST = 'mp' } -Hidden
+        $processes += $server
+        if (-not (Wait-For { Select-String -Path $serverLog -Pattern 'Server started|Listening on port' -Quiet } 180 $server)) { throw "the server did not start (see $serverLog)" }
+
+        $players = @{ a = 'Alice'; b = 'Bob' }
+        $clients = @{}
+        foreach ($client in 'a', 'b') {
+            if ($client -eq 'b' -and -not (Wait-For { Test-Path "$sync\a-stopped" } 240 $clients.a)) { break }
+            $dir = Join-Path $Sandbox "client-$client"
+            $clients[$client] = Start-Tml "-tmlsavedirectory $dir -join 127.0.0.1 -port 7792 -plr $($players[$client])" (Join-Path $Sandbox "client-mp-$client.log") @{
+                DRILL_DEMO = "mp-$client"; DRILL_PLAYER = $players[$client]; DRILL_SYNC = $sync
+                DRILL_TEST_OUT = (Join-Path $Sandbox "results-mp-$client.txt"); DRILL_SHOTS = (Join-Path $Sandbox 'shots\mp')
+            }
+            $processes += $clients[$client]
+        }
+        $null = Wait-For { -not ($clients.Values | Where-Object { -not $_.HasExited }) } 300 $null
+    } finally {
+        $processes | Where-Object { -not $_.HasExited } | ForEach-Object { $_.Kill() }
+    }
+
+    foreach ($client in 'a', 'b') {
+        "---- mp-$client"
+        $result = if (Test-Path "$Sandbox\results-mp-$client.txt") { Get-Content "$Sandbox\results-mp-$client.txt" }
+        if ($result) { $result } else { "no results; see $Sandbox\client-mp-$client.log" }
+        if ($result -notcontains 'ALL PASSED') { $script:failed = $true }
+    }
+}
+
 Build
+if ($Command -eq 'mp') {
+    Set-Content "$save\Mods\enabled.json" '["AutomatedDrill","AutomatedDrillTests"]' -Encoding ascii
+    $script:failed = $false
+    Confirm-DemoWorld
+    Invoke-Multiplayer
+    if ($script:failed) { exit 1 }
+}
 if ($Command -in 'ui', 'gif') {
     Set-Content "$save\Mods\enabled.json" '["AutomatedDrill","AutomatedDrillTests"]' -Encoding ascii
     $script:failed = $false

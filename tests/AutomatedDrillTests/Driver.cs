@@ -30,7 +30,7 @@ namespace AutomatedDrillTests
 	{
 		private static string _script;
 		private static IEnumerator _steps;
-		private static int _wait;
+		private static int _wait = 120;
 		private static readonly List<string> Lines = new();
 		private static int _failures;
 
@@ -97,6 +97,8 @@ namespace AutomatedDrillTests
 				return;
 			}
 
+			// Two clients cannot both be the focused window, and controls are ignored without focus.
+			Main.hasFocus = true;
 			int x = (int)_mouse.X;
 			int y = (int)_mouse.Y;
 			Main.mouseX = x;

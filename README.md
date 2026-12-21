@@ -1,5 +1,5 @@
-﻿<p align="center">
-  <img src="assets/banner.svg" width="718" alt="Terraria Automated Drill: the words auto drill in colored ASCII above a floating drill cutting into ore-flecked rock">
+<p align="center">
+  <img src="assets/banner.svg" width="718" alt="Terraria Automated Drill: the words auto drill in colored ASCII above a drill tank cutting into ore-flecked rock">
 </p>
 
 <p align="center">
@@ -9,7 +9,7 @@
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-b3701a?style=flat-square&labelColor=0f1822">
 </p>
 
-A tModLoader mod that adds a floating mining drill. Craft it, place it, press Start, and it tunnels sideways,
+A tModLoader mod that adds a little steam-powered drill tank. Craft it, place it, press Start, and it tunnels sideways,
 keeping everything it digs in a hold that never fills up.
 
 <p align="center">
@@ -21,7 +21,7 @@ keeping everything it digs in a hold that never fills up.
 
 ## What you get
 
-- **A drill that works on its own.** It floats, mines the column in front, glides forward and repeats, even while you are elsewhere in the world.
+- **A drill that works on its own.** It needs no ground, mines the column in front, glides forward and repeats, even while you are elsewhere in the world. Coal smoke rises from its stack as it works.
 - **A hold with no size limit.** Identical items stack without a cap. Items with different prefixes or mod data stay separate.
 - **Four mining heads.** Swap them from the drill's window. Your cargo stays put.
 - **No duplicating, no losing.** Cargo is saved with the world. The drill item is only a key to it, so pick it up, move it and place it again.
@@ -155,5 +155,5 @@ More: [TESTING.md](TESTING.md) (install and try it) · [ARCHITECTURE.md](ARCHITE
 
 ## License
 
-[MIT](LICENSE). The sprites are original, drawn by `tools\make_sprites.ps1`.
+[MIT](LICENSE). The sprites are original, drawn by code: `dotnet run --project tools\art` rewrites every one.
 This is a fan-made mod; Terraria belongs to Re-Logic and the mod runs on tModLoader.

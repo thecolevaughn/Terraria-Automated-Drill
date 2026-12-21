@@ -3,7 +3,7 @@ Items: {
 		DisplayName: Automated Mining Drill
 		Tooltip:
 			'''
-			Places a floating drill that tunnels sideways and keeps what it digs
+			Places a drill tank that tunnels sideways and keeps what it digs
 			Right click a placed drill to control it
 			'''
 	}

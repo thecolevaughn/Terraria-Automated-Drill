@@ -14,8 +14,8 @@ Try it on a new or copied world first.
 | --- | --- |
 | At an anvil with 20 iron bars, 8 gold bars and 50 stone, craft the drill | One **Automated Mining Drill** |
 | Hold it and point at open ground beside a rock wall | A green outline; red if it doesn't fit |
-| Click | The drill floating there, and the item gone |
-| Right-click it, press **Start** | It hovers, the bit spins, the wall comes apart, the cargo count climbs |
+| Click | The drill tank sitting there, and the item gone |
+| Right-click it, press **Start** | Smoke rises from the stack and hangs in front of the rock above, the bit spins, the wall comes apart, the cargo count climbs |
 | Walk away, dig nearby, come back | It has carried on |
 | Click a stack in the window, then right-click another | A full stack on your cursor, then a single item |
 | Craft a Wide head, hold it, click the head slot | A taller tunnel; the old head in your hand; cargo unchanged |

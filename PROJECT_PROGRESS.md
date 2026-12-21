@@ -20,6 +20,13 @@ Last updated: 2026-12-21. **Version 1.0.0 is complete and released.** What's lef
 
 The `mp` run predates the change that spares signs, which touches only the server's mining rules.
 
+## Art update (unreleased)
+
+The drill is now a boiler tank on treads with smoke and steam drawn over the blocks (see [CHANGELOG.md](CHANGELOG.md)).
+Only art and drawing changed: the footprint is still 3x2 tiles, so mining, saving and networking are untouched.
+`dev.ps1 test` (88 checks) and `dev.ps1 ui` (23 checks) were re-run on the new build and passed. `mp` and `compat`
+were not, since they exercise no drawing. The tank has treads but needs no ground, so over open caves they hang in the air.
+
 ## Not verified
 
 - Play across two machines or a real network; Steam Host & Play.

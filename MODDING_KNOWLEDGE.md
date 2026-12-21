@@ -133,7 +133,7 @@ background; only the `ByPosition` check is exercised by this project.)
 | Break-permission rules | `AutomatedDrill/Common/Mining/MiningRules.cs` | Anything that mines on a player's behalf |
 | Virtualized item grid | `AutomatedDrill/Common/UI/CargoGrid.cs` | Large item lists |
 | Headless and client test harness | `tests/`, `tools/dev.ps1` | The next mod |
-| Sprite and banner generators | `tools/make_sprites.ps1`, `tools/make_banner.ps1` | Art without an art program |
+| Sprite and banner generators | `tools/art` (C#), `tools/make_banner.ps1` | Art without an art program |
 
 ## Claude skills
 

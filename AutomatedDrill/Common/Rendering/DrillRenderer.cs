@@ -19,7 +19,19 @@ namespace AutomatedDrill.Common.Rendering
 	public sealed class DrillRenderer : ModSystem
 	{
 		private const int Frames = 4;
+		private const int SmokeFrames = 16;
 		private const string Art = "AutomatedDrill/Assets/";
+
+		// The body sprite is one tile taller than the body, so the smokestack can rise above it.
+		private const int BodyHeadroom = 16;
+
+		// How far a bit's collar tucks into the front of the body.
+		private const int BitOverlap = 8;
+
+		// Spots on the sprites, in pixels, for a drill facing right. Facing left mirrors them.
+		private static readonly Vector2 StackMouth = new(9f, -14f);
+		private static readonly Vector2 SmokeAnchor = new(56f, 76f);
+		private static readonly Vector2 Lamp = new(32f, -6f);
 
 		private static Asset<Texture2D> Load(string path) => ModContent.Request<Texture2D>(path);
 
@@ -39,14 +51,10 @@ namespace AutomatedDrill.Common.Rendering
 					continue;
 				}
 
-				Lighting.AddLight(drill.Center + new Vector2(drill.Direction * 24, 0), 1.05f, 0.9f, 0.6f);
-				Lighting.AddLight(drill.Center + new Vector2(0, 20), 0.15f, 0.35f, 0.55f);
+				Lighting.AddLight(drill.Center + new Vector2(drill.Direction * 32, 0), 1.05f, 0.9f, 0.6f);
 
-				// Exhaust under the hovering body.
-				if (Main.GameUpdateCount % 5 == 0) {
-					Dust dust = Dust.NewDustDirect(drill.Position + new Vector2(8, drill.BodyTiles.Height * 16 - 2), 32, 2, DustID.Torch, 0f, 1.2f, 120, default, 0.8f);
-					dust.noGravity = true;
-				}
+				// The firebox glows.
+				Lighting.AddLight(drill.Center + new Vector2(-drill.Direction * 8, 4), 0.45f, 0.28f, 0.1f);
 
 				if (drill.Status != DrillStatus.Drilling) {
 					continue;
@@ -61,7 +69,7 @@ namespace AutomatedDrill.Common.Rendering
 						WorldGen.KillTile(drill.FrontColumn, y, fail: true, effectOnly: true);
 					}
 
-					float tipX = drill.Direction > 0 ? drill.Position.X + Drill.WidthTiles * 16 + 10 : drill.Position.X - 12;
+					float tipX = drill.Direction > 0 ? drill.Position.X + Drill.WidthTiles * 16 + 22 : drill.Position.X - 22;
 					Dust spark = Dust.NewDustDirect(new Vector2(tipX, drill.Center.Y - 8), 4, 16, DustID.MinecartSpark, -drill.Direction * 2f, -1f);
 					spark.noGravity = true;
 				}
@@ -79,8 +87,14 @@ namespace AutomatedDrill.Common.Rendering
 				Main.Rasterizer, null, Main.GameViewMatrix.TransformationMatrix);
 
 			var screen = new Rectangle((int)Main.screenPosition.X - 128, (int)Main.screenPosition.Y - 128, Main.screenWidth + 256, Main.screenHeight + 256);
-			foreach (Drill drill in DrillSystem.Drills.Values.Where(drill => screen.Intersects(drill.HitboxPixels))) {
+			Drill[] visible = DrillSystem.Drills.Values.Where(drill => screen.Intersects(drill.HitboxPixels)).ToArray();
+			foreach (Drill drill in visible) {
 				Draw(batch, drill);
+			}
+
+			// Smoke and steam last, so they hang in front of every block and drill.
+			foreach (Drill drill in visible) {
+				DrawSmoke(batch, drill);
 			}
 
 			DrawPlacementPreview(batch);
@@ -90,9 +104,8 @@ namespace AutomatedDrill.Common.Rendering
 		private static void Draw(SpriteBatch batch, Drill drill)
 		{
 			Asset<Texture2D> body = Load(Art + "DrillBody");
-			Asset<Texture2D> thruster = Load(Art + "Thruster");
 			Asset<Texture2D> bit = Load(drill.Head.BitTexture);
-			if (!body.IsLoaded || !thruster.IsLoaded || !bit.IsLoaded) {
+			if (!body.IsLoaded || !bit.IsLoaded) {
 				return;
 			}
 
@@ -100,40 +113,63 @@ namespace AutomatedDrill.Common.Rendering
 			SpriteEffects flip = right ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
 			int time = (int)Main.GameUpdateCount;
 
-			// A gentle hover while idle, a rattle while cutting.
-			var motion = new Vector2(0f, drill.Active ? (float)Math.Round(Math.Sin(time / 18.0) * 1.5) : 0f);
-			if (drill.Status == DrillStatus.Drilling) {
-				motion.X += (time / 2 % 2 == 0 ? 1 : -1) * 0.8f;
-			}
-
-			Vector2 origin = drill.Position + motion - Main.screenPosition;
+			Vector2 origin = BodyOrigin(drill);
 			Point lightAt = drill.Center.ToTileCoordinates();
 			Color light = Color.Lerp(Lighting.GetColor(lightAt), Color.White, drill.Active ? 0.25f : 0f);
 
-			if (drill.Active) {
-				Rectangle flame = thruster.Value.Frame(1, Frames, 0, time / 4 % Frames);
-				batch.Draw(thruster.Value, origin + new Vector2(0, Drill.BodyHeightTiles * 16 - 4), flame, Color.White * 0.9f, 0f, Vector2.Zero, 1f, flip, 0f);
-			}
-
-			// The bit is centred on the tunnel and sits against the body's front face.
+			// The bit is centred on the tunnel and tucks into the body's front face.
 			int bitFrame = drill.Status switch {
 				DrillStatus.Drilling => time / 2 % Frames,
 				DrillStatus.Moving => time / 6 % Frames,
 				_ => 0,
 			};
 			Rectangle source = bit.Value.Frame(1, Frames, 0, bitFrame);
-			float tunnelCenter = drill.Floor * 16 + 16 - drill.Head.TunnelHeight * 8 - Main.screenPosition.Y + motion.Y;
-			float bitX = right ? origin.X + Drill.WidthTiles * 16 - 6 : origin.X - source.Width + 6;
+			float tunnelCenter = drill.Floor * 16 + 16 - drill.Head.TunnelHeight * 8 - Main.screenPosition.Y;
+			float bitX = right ? origin.X + Drill.WidthTiles * 16 - BitOverlap : origin.X - source.Width + BitOverlap;
 			var bitAt = new Vector2(bitX, tunnelCenter - source.Height / 2f);
 
-			batch.Draw(body.Value, origin, body.Value.Frame(1, Frames, 0, drill.Active ? time / 10 % Frames : 0), light, 0f, Vector2.Zero, 1f, flip, 0f);
+			// The treads roll while the drill glides to the next column.
+			int bodyFrame = drill.Status == DrillStatus.Moving ? time / 2 % Frames : 0;
+			batch.Draw(body.Value, origin - new Vector2(0, BodyHeadroom), body.Value.Frame(1, Frames, 0, bodyFrame), light, 0f, Vector2.Zero, 1f, flip, 0f);
 			batch.Draw(bit.Value, bitAt, source, light, 0f, Vector2.Zero, 1f, flip, 0f);
 
 			// Status lamp: green working, red stuck, grey off.
 			Color lamp = !drill.Active ? Color.Gray : drill.Status == DrillStatus.Blocked ? (time / 20 % 2 == 0 ? Color.Red : Color.DarkRed) : Color.LimeGreen;
-			Vector2 lampAt = origin + new Vector2(right ? 10 : Drill.WidthTiles * 16 - 14, 4);
+			Vector2 lampAt = origin + new Vector2(right ? Lamp.X : Drill.WidthTiles * 16 - Lamp.X - 4, Lamp.Y);
 			batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle((int)lampAt.X - 1, (int)lampAt.Y - 1, 6, 6), new Color(20, 20, 30));
 			batch.Draw(TextureAssets.MagicPixel.Value, new Rectangle((int)lampAt.X, (int)lampAt.Y, 4, 4), lamp);
+		}
+
+		/// <summary>Top left of the body on screen. It shudders while it cuts.</summary>
+		private static Vector2 BodyOrigin(Drill drill)
+		{
+			float shudder = drill.Status == DrillStatus.Drilling ? ((int)Main.GameUpdateCount / 2 % 2 == 0 ? 0.8f : -0.8f) : 0f;
+			return drill.Position + new Vector2(shudder, 0f) - Main.screenPosition;
+		}
+
+		/// <summary>
+		/// Coal smoke from the stack and steam from the whistle while the drill runs. It is drawn after the
+		/// tiles, so it hangs in front of the blocks above the tunnel instead of being hidden by them.
+		/// </summary>
+		private static void DrawSmoke(SpriteBatch batch, Drill drill)
+		{
+			Asset<Texture2D> smoke = Load(Art + "Smoke");
+			if (!drill.Active || !smoke.IsLoaded) {
+				return;
+			}
+
+			bool right = drill.Direction > 0;
+			Vector2 origin = BodyOrigin(drill);
+			Rectangle source = smoke.Value.Frame(1, SmokeFrames, 0, (int)((Main.GameUpdateCount / 5 + (uint)Math.Abs(drill.Id.GetHashCode() % SmokeFrames)) % SmokeFrames));
+
+			// The anchor is the stack mouth inside the frame; mirror both for a drill facing left.
+			Vector2 mouth = origin + (right ? StackMouth : new Vector2(Drill.WidthTiles * 16 - StackMouth.X, StackMouth.Y));
+			Vector2 anchor = right ? SmokeAnchor : new Vector2(source.Width - SmokeAnchor.X, SmokeAnchor.Y);
+			SpriteEffects flip = right ? SpriteEffects.None : SpriteEffects.FlipHorizontally;
+
+			// Light it from where the stack is: the blocks above are dark, and the plume should not be.
+			Color light = Color.Lerp(Lighting.GetColor((mouth + Main.screenPosition).ToTileCoordinates()), Color.White, 0.4f);
+			batch.Draw(smoke.Value, mouth - anchor, source, light, 0f, Vector2.Zero, 1f, flip, 0f);
 		}
 
 		/// <summary>While holding a drill, outline where it would go: green if it fits.</summary>

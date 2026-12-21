@@ -1,4 +1,4 @@
-A floating machine that tunnels sideways through the world and keeps everything it digs.
+A little boiler tank that tunnels sideways through the world and keeps everything it digs.
 
 - Craft it from vanilla materials at an anvil, place it, right-click it and press Start.
 - Cargo has no size limit and stays safe when you pick the drill up and move it.

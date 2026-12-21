@@ -62,7 +62,7 @@ foreach ($line in $wordmark) {
     $r++
 }
 $r++
-$tagline = 'a floating mining drill for Terraria, with a hold that never fills'
+$tagline = 'a steam-powered drill tank for Terraria, with a hold that never fills'
 Set-Cells $r ([int](($cols - $tagline.Length) / 2)) $tagline 'dim'
 $r += 2
 
@@ -96,9 +96,13 @@ foreach ($bitOfRock in $spoil) {
     $n++
 }
 
-# Thrusters holding it up.
-Set-Cells ($top + 6) 22 '\||/' 'flame'
-Set-Cells ($top + 6) 34 '\||/' 'flame' 'animation-delay:0.2s'
+# Treads on the tunnel floor.
+Set-Cells ($top + 6) 21 '(o)(o)(o)(o)(o)(o)' 'tread'
+
+# A stack on the boiler, and smoke that hangs in front of the rock above the tunnel.
+Set-Cells ($top + 1) 24 '[]' 'frame'
+$puffs = @(@(0, 24, 'O', 0), @(0, 22, 'o', 0.5), @(-1, 21, 'o', 1.0), @(-1, 19, '.', 1.5), @(0, 26, '.', 0.9))
+foreach ($puff in $puffs) { Set-Cells ($top + $puff[0]) $puff[1] $puff[2] 'smoke' ("animation-delay:{0:0.0}s" -f $puff[3]) }
 
 # The open tunnel behind.
 Set-Cells ($top + 3) 4 '<- tunnel' 'dim'
@@ -119,14 +123,15 @@ text{font-family:"JetBrains Mono","SF Mono",ui-monospace,SFMono-Regular,Menlo,Co
 .slot{fill:#34506e;animation:fill 2.4s ease-in-out infinite}
 .bit{fill:#8fa3bd;animation:spin .9s linear infinite}
 .spark{fill:#f2c85b;animation:spark 1.3s ease-out infinite}
-.flame{fill:#5cc8ff;animation:flame .8s ease-in-out infinite}
+.tread{fill:#5d6f8a}
+.smoke{fill:#d3dce8;animation:puff 2.6s ease-out infinite}
 @keyframes wave{0%{fill:#3a4d66}14%{fill:#5cc8ff}34%{fill:#4a7cab}52%,100%{fill:#3a4d66}}
 @keyframes breathe{0%,100%{fill:#2f8f69}50%{fill:#7dffc0}}
 @keyframes fill{0%,100%{fill:#34506e}30%{fill:#5ee6a8}}
 @keyframes spin{0%,100%{fill:#5d6f8a}50%{fill:#eef3fa}}
 @keyframes spark{0%{opacity:1}70%,100%{opacity:0}}
-@keyframes flame{0%,100%{fill:#3f7fb0}50%{fill:#9fe0ff}}
-@media (prefers-reduced-motion:reduce){.vent,.led,.slot,.bit,.spark,.flame{animation:none}.vent{fill:#44597a}.slot{fill:#5ee6a8}}
+@keyframes puff{0%{opacity:0}25%{opacity:.95}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.vent,.led,.slot,.bit,.spark,.smoke{animation:none}.vent{fill:#44597a}.slot{fill:#5ee6a8}}
 '@
 
 $w = $padX * 2 + $cols * $cw
@@ -162,7 +167,7 @@ for ($row = 0; $row -lt $script:rows; $row++) {
 $svg = @"
 <svg xmlns="http://www.w3.org/2000/svg" width="$w" height="$h" viewBox="0 0 $w $h" role="img" aria-labelledby="t d">
 <title id="t">Terraria Automated Drill</title>
-<desc id="d">Colored ASCII art: the words auto drill above a floating machine whose turning bit cuts into ore-flecked rock while its cargo slots fill, over a rippling band of slashes.</desc>
+<desc id="d">Colored ASCII art: the words auto drill above a drill tank on treads, smoke rising from its stack, whose turning bit cuts into ore-flecked rock while its cargo slots fill, over a rippling band of slashes.</desc>
 <style>$css</style>
 <rect width="$w" height="$h" rx="14" fill="#0f1822"/>
 <rect x="0.5" y="0.5" width="$($w - 1)" height="$($h - 1)" rx="13.5" fill="none" stroke="#243447"/>

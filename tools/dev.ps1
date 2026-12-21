@@ -112,7 +112,7 @@ function Invoke-Client([string]$Script, [int]$TimeoutSeconds = 420) {
     if (-not $p.HasExited) { $p.Kill(); "timed out after $TimeoutSeconds s"; $script:failed = $true }
     "---- $Script"
     $result = if (Test-Path $out) { Get-Content $out }
-    if ($result) { $result } else { "no results; see $Sandbox\client-$Script.log and $save\Logs" }
+    if ($result) { $result } else { "no results; see $Sandbox\client-$Script.log and $TmlDir\tModLoader-Logs" }
     if ($result -notcontains 'ALL PASSED') { $script:failed = $true }
 }
 
@@ -236,6 +236,14 @@ function Stop-SandboxServers([string]$Folder) {
         Where-Object { $_.CommandLine -like "*tModLoader.dll*$Folder*" } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -Confirm:$false }
 }
+
+Write-Host -ForegroundColor Cyan @'
+             _               _      _ _ _
+  __ _ _   _| |_ ___      __| |_ __(_) | |
+ / _` | | | | __/ _ \    / _` | '__| | | |   .------.|\
+| (_| | |_| | || (_) |  | (_| | |  | | | |   |[#] o |= >
+ \__,_|\__,_|\__\___/    \__,_|_|  |_|_|_|   '------'|/
+'@
 
 Build
 if ($Command -eq 'compat') {

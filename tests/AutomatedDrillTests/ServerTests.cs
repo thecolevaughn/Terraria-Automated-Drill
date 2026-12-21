@@ -183,6 +183,9 @@ namespace AutomatedDrillTests
 			Check("rows above the tunnel are untouched", Solid(303, floor - 4, 10, 2) == 20);
 			Check("mined stone is in the cargo hold", Stored(drill, ItemID.StoneBlock) == 30, $"stored={Stored(drill, ItemID.StoneBlock)}");
 			Check("no drops are left lying around", Loose(ItemID.StoneBlock) == 0, $"loose={Loose(ItemID.StoneBlock)}");
+			// Drops from the world must merge, not just items the test makes itself.
+			Check("repeated drops of one item share a slot", Cargo(drill).Entries.Count(e => e.Item.type == ItemID.StoneBlock) == 1,
+				string.Join(" | ", Cargo(drill).Entries.Take(3).Select(e => $"{e.Count}x {Terraria.ModLoader.IO.ItemIO.Save(e.Item)} prefix={e.Item.prefix}")));
 			Check("cargo count matches the hold", drill.CargoCount == Cargo(drill).TotalCount);
 
 			int before = drill.Left;
@@ -332,6 +335,12 @@ namespace AutomatedDrillTests
 			}
 
 			Check("identical items merge past the stack limit", storage.Entries.Count == 1 && storage.Entries[0].Count == 25000);
+
+			// Regression: saved forms once carried a timestamp, so drops seconds apart landed in separate slots.
+			System.Threading.Thread.Sleep(1100);
+			storage.Add(new Item(ItemID.StoneBlock, 1));
+			Check("items arriving seconds apart still merge", storage.Entries.Count == 1 && storage.Entries[0].Count == 25001, $"entries={storage.Entries.Count}");
+			storage.Withdraw(storage.Entries[0].Id, 1);
 
 			var sharp = new Item(ItemID.CopperShortsword);
 			sharp.Prefix(PrefixID.Legendary);

@@ -39,7 +39,7 @@ namespace AutomatedDrill.Common.Rendering
 					continue;
 				}
 
-				Lighting.AddLight(drill.Center + new Vector2(drill.Direction * 24, 0), 0.75f, 0.62f, 0.38f);
+				Lighting.AddLight(drill.Center + new Vector2(drill.Direction * 24, 0), 1.05f, 0.9f, 0.6f);
 				Lighting.AddLight(drill.Center + new Vector2(0, 20), 0.15f, 0.35f, 0.55f);
 
 				// Exhaust under the hovering body.

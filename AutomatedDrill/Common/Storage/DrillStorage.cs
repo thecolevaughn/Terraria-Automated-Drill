@@ -48,7 +48,8 @@ namespace AutomatedDrill.Common.Storage
 			copy.stack = 1;
 			copy.favorited = false;
 			using var stream = new MemoryStream();
-			TagIO.ToStream(ItemIO.Save(copy), stream);
+			// Uncompressed on purpose: the compressed form carries a timestamp, so equal items would not compare equal.
+			TagIO.ToStream(ItemIO.Save(copy), stream, compress: false);
 			return stream.ToArray();
 		}
 

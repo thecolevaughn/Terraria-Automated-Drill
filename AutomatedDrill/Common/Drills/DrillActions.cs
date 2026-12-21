@@ -14,12 +14,19 @@ namespace AutomatedDrill.Common.Drills
 	/// </summary>
 	public static class DrillActions
 	{
-		/// <summary>How far from the drill a player may be, in pixels.</summary>
+		/// <summary>How close a player must be to place a drill or open its window, in pixels.</summary>
 		public const float Reach = 16 * 14;
+
+		/// <summary>
+		/// How far the drill may wander while its window stays usable. A working drill moves away from you, so this
+		/// is much longer than <see cref="Reach"/>: roughly as long as it stays on screen.
+		/// </summary>
+		public const float ControlRange = 16 * 48;
 
 		public static Guid WorldId => Main.ActiveWorldFileData.UniqueId;
 
-		public static bool InReach(Player player, Vector2 target) => player.active && !player.dead && Vector2.Distance(player.Center, target) <= Reach;
+		public static bool InReach(Player player, Vector2 target, float range = Reach) =>
+			player.active && !player.dead && Vector2.Distance(player.Center, target) <= range;
 
 		/// <summary>Whether a drill body fits with its bottom middle on the given tile.</summary>
 		public static string CheckPlacement(int tileX, int tileY)
@@ -88,7 +95,7 @@ namespace AutomatedDrill.Common.Drills
 				return "Gone";
 			}
 
-			return InReach(player, drill.Center) ? null : "TooFar";
+			return InReach(player, drill.Center, ControlRange) ? null : "TooFar";
 		}
 
 		public static string SetActive(Player player, Guid id, bool active)

@@ -3,11 +3,12 @@ Build and test helper.
 
   powershell -File tools\dev.ps1 build     compile the mod and the test mod into an isolated save folder
   powershell -File tools\dev.ps1 test      build, then run the headless server tests (including a restart)
+  powershell -File tools\dev.ps1 ui        build, then open the game and let the test driver click through it
 
 Nothing here reads or writes your real Terraria saves or mod list.
 #>
 param(
-    [Parameter(Position = 0)][ValidateSet('build', 'test')][string]$Command = 'build',
+    [Parameter(Position = 0)][ValidateSet('build', 'test', 'ui', 'gif')][string]$Command = 'build',
     [string]$TmlDir = 'C:\Program Files (x86)\Steam\steamapps\common\tModLoader',
     [string]$Sandbox
 )
@@ -62,7 +63,60 @@ function Invoke-Phase([string]$Phase) {
     if ($code -ne 0) { $script:failed = $true }
 }
 
+# Window settings for the sandbox game, written fresh so runs are repeatable.
+function Set-GameConfig {
+    @{
+        Language = 'en-US'; Fullscreen = $false; WindowBorderless = $false; WindowMaximized = $false
+        DisplayWidth = 1600; DisplayHeight = 900; UIScale = 1.0; Zoom = 1.0; AutoPause = $false; FrameSkipMode = 0
+        VolumeMusic = 0.0; VolumeSound = 0.05; VolumeAmbient = 0.0; ResetDefaultUIScale = $false
+        LastLaunchedVersion = 279; LastLaunchedTModLoaderVersion = '2026.10.3.1'
+    } | ConvertTo-Json | Set-Content "$save\config.json" -Encoding ascii
+}
+
+# A small world generated once by a headless server, then reused.
+function Confirm-DemoWorld {
+    if (Test-Path "$save\Worlds\DrillDemo.wld") { return }
+    $env:DRILL_TEST = 'make'; $env:DRILL_TEST_OUT = Join-Path $Sandbox 'results-make.txt'
+    try {
+        $null = Invoke-Tml @('-server', '-tmlsavedirectory', $save, '-world', "$save\Worlds\DrillDemo.wld",
+            '-worldname', 'DrillDemo', '-autocreate', '1', '-port', '7791', '-noupnp') (Join-Path $Sandbox 'server-make.log')
+    } finally { $env:DRILL_TEST = $null; $env:DRILL_TEST_OUT = $null }
+}
+
+function Invoke-Client([string]$Script, [int]$TimeoutSeconds = 420) {
+    Set-GameConfig
+    $out = Join-Path $Sandbox "results-$Script.txt"
+    Remove-Item $out -ErrorAction SilentlyContinue
+    $env:DRILL_DEMO = $Script; $env:DRILL_TEST_OUT = $out; $env:DRILL_SHOTS = Join-Path $Sandbox "shots\$Script"
+    try {
+        $p = Start-Process dotnet -ArgumentList "tModLoader.dll -tmlsavedirectory $save -skipselect Driller:DrillDemo" `
+            -WorkingDirectory $TmlDir -PassThru -RedirectStandardOutput (Join-Path $Sandbox "client-$Script.log") -RedirectStandardError (Join-Path $Sandbox "client-$Script.err")
+    } finally { $env:DRILL_DEMO = $null; $env:DRILL_TEST_OUT = $null; $env:DRILL_SHOTS = $null }
+    $null = $p.Handle
+    $shell = New-Object -ComObject WScript.Shell
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    $focused = 0
+    while (-not $p.HasExited -and (Get-Date) -lt $deadline) {
+        Start-Sleep -Seconds 2
+        $p.Refresh()
+        # The game pauses in single player when it is not the active window.
+        if ($p.MainWindowHandle -ne 0 -and $focused -lt 15) { $null = $shell.AppActivate($p.Id); $focused++ }
+    }
+    if (-not $p.HasExited) { $p.Kill(); "timed out after $TimeoutSeconds s"; $script:failed = $true }
+    "---- $Script"
+    $result = if (Test-Path $out) { Get-Content $out }
+    if ($result) { $result } else { "no results; see $Sandbox\client-$Script.log and $save\Logs" }
+    if ($result -notcontains 'ALL PASSED') { $script:failed = $true }
+}
+
 Build
+if ($Command -in 'ui', 'gif') {
+    Set-Content "$save\Mods\enabled.json" '["AutomatedDrill","AutomatedDrillTests"]' -Encoding ascii
+    $script:failed = $false
+    Confirm-DemoWorld
+    Invoke-Client $Command
+    if ($script:failed) { exit 1 }
+}
 if ($Command -eq 'test') {
     Set-Content "$save\Mods\enabled.json" '["AutomatedDrill","AutomatedDrillTests"]' -Encoding ascii
     $script:failed = $false

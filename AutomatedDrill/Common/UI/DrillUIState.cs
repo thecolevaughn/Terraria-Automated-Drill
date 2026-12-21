@@ -35,8 +35,9 @@ namespace AutomatedDrill.Common.UI
 			_panel = new DraggablePanel();
 			_panel.Width.Set(PanelWidth, 0f);
 			_panel.Height.Set(PanelHeight, 0f);
-			_panel.HAlign = 0.66f;
-			_panel.VAlign = 0.62f;
+			// Low on the screen, so the drill and its tunnel stay in view above the window.
+			_panel.HAlign = 0.5f;
+			_panel.VAlign = 0.97f;
 			_panel.BackgroundColor = new Color(30, 41, 64) * 0.95f;
 			Append(_panel);
 
@@ -57,15 +58,15 @@ namespace AutomatedDrill.Common.UI
 			_head = Label(84f, 0.8f);
 			_head.Left.Set(52f, 0f);
 
-			_toggle = Button(Text("Start"), 0f, 126f, 90f, () => {
+			_toggle = Button(Text("Start"), 0f, 126f, 72f, () => {
 				if (DrillSystem.Drills.TryGetValue(DrillId, out Drill drill)) {
 					DrillClient.SetActive(DrillId, !drill.Active);
 				}
 			});
-			Button(Text("Turn"), 96f, 126f, 90f, () => DrillClient.TurnAround(DrillId));
-			_sort = Button("", 192f, 126f, 100f, () => _grid.CycleSort());
-			Button(Text("TakeAll"), 298f, 126f, 90f, () => DrillClient.TakeAll(DrillId));
-			Button(Text("PickUp"), 394f, 126f, 82f, () => {
+			Button(Text("Turn"), 77f, 126f, 118f, () => DrillClient.TurnAround(DrillId));
+			_sort = Button("", 200f, 126f, 108f, () => _grid.CycleSort());
+			Button(Text("TakeAll"), 313f, 126f, 82f, () => DrillClient.TakeAll(DrillId));
+			Button(Text("PickUp"), 400f, 126f, 76f, () => {
 				Guid id = DrillId;
 				DrillUISystem.Close();
 				DrillClient.PickUp(id);

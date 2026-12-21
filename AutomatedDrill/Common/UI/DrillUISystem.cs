@@ -109,7 +109,7 @@ namespace AutomatedDrill.Common.UI
 			Player player = Main.LocalPlayer;
 			if (!Main.playerInventory || player.chest != -1 || player.talkNPC != -1
 				|| !DrillSystem.Drills.TryGetValue(_state.DrillId, out Drill drill)
-				|| !DrillActions.InReach(player, drill.Center)) {
+				|| !DrillActions.InReach(player, drill.Center, DrillActions.ControlRange)) {
 				Close();
 				return;
 			}

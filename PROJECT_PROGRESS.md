@@ -27,6 +27,11 @@ Only art and drawing changed: the footprint is still 3x2 tiles, so mining, savin
 `dev.ps1 test` (88 checks) and `dev.ps1 ui` (23 checks) were re-run on the new build and passed. `mp` and `compat`
 were not, since they exercise no drawing. The tank has treads but needs no ground, so over open caves they hang in the air.
 
+**Stale GIF:** `assets/gameplay.gif` still shows the old floating drill. Two attempts to re-record it with
+`dev.ps1 gif` loaded the world and then wrote no frames before the 600 s timeout (the script produced no log lines,
+so the cause is unknown; the `ui` run on the same build passed). Re-record it with the game window left alone and
+in front, then commit the new GIF.
+
 ## Not verified
 
 - Play across two machines or a real network; Steam Host & Play.

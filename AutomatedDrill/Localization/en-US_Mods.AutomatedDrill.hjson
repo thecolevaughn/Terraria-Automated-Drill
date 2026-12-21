@@ -30,8 +30,8 @@ Items: {
 }
 
 Tooltips: {
-	Head: "Fitted head: {0}"
-	Cargo: "Cargo: {0} items"
+	Head: Fitted head: {0}
+	Cargo: Cargo: {0} items
 	Tunnel: Cuts a tunnel {0} tiles tall
 	Power: "{0}% pickaxe power"
 }
@@ -43,10 +43,10 @@ UI: {
 	Turn: Turn around
 	TakeAll: Take all
 	PickUp: Pick up
-	SortKind: "Sort: kind"
-	SortName: "Sort: name"
-	SortCount: "Sort: count"
-	Cargo: "Cargo: {0} items, {1} kinds"
+	SortKind: Sort: kind
+	SortName: Sort: name
+	SortCount: Sort: count
+	Cargo: Cargo: {0} items, {1} kinds
 	HeadStats: "{0} - {1} tall, {2}% power"
 	SwapHint: Click to fit the head you are holding
 	Left: left
@@ -56,12 +56,12 @@ UI: {
 	Drilling: Drilling {0}
 	Moving: Advancing {0}
 	BlockedNone: Stuck
-	BlockedUnbreakable: "Stuck: unbreakable block ahead"
-	BlockedNeedsPower: "Stuck: this head is too weak for the block ahead"
-	BlockedProtected: "Stuck: something it must not break is ahead"
-	BlockedWorldEdge: "Stuck: edge of the world"
-	BlockedDrillInTheWay: "Stuck: another drill is in the way"
-	Hover: "Automated Drill - {0} ({1} items). Right click to open."
+	BlockedUnbreakable: Stuck: unbreakable block ahead
+	BlockedNeedsPower: Stuck: this head is too weak for the block ahead
+	BlockedProtected: Stuck: something it must not break is ahead
+	BlockedWorldEdge: Stuck: edge of the world
+	BlockedDrillInTheWay: Stuck: another drill is in the way
+	Hover: Automated Drill - {0} ({1} items). Right click to open.
 }
 
 Messages: {

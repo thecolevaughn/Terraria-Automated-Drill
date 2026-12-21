@@ -58,7 +58,7 @@ namespace AutomatedDrill.Common.Drills
 		}
 
 		public static bool AnyDrillOverlaps(Rectangle tiles, Guid ignore) =>
-			Drills.Values.Any(other => other.Id != ignore && other.BodyTiles.Intersects(tiles));
+			Drills.Values.Any(other => other.Id != ignore && other.OccupiedTiles.Intersects(tiles));
 
 		public static Drill DrillAt(Vector2 worldPosition) =>
 			Drills.Values.FirstOrDefault(drill => drill.HitboxPixels.Contains(worldPosition.ToPoint()));

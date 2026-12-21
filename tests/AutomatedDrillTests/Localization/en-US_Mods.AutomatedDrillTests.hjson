@@ -1,0 +1,16 @@
+Items: {
+	ChargedGem: {
+		DisplayName: Charged Gem
+		Tooltip: ""
+	}
+
+	HardRockItem: {
+		DisplayName: Hard Rock Item
+		Tooltip: ""
+	}
+
+	SoftOreItem: {
+		DisplayName: Soft Ore Item
+		Tooltip: ""
+	}
+}

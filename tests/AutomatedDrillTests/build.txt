@@ -1,0 +1,5 @@
+displayName = Automated Drill Tests (developer only)
+author = thecolevaughn
+version = 1.0.0
+modReferences = AutomatedDrill
+side = Both

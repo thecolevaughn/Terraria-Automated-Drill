@@ -68,6 +68,9 @@ namespace AutomatedDrill.Common.Drills
 
 		public Rectangle BodyTiles => AreaAt(Left, Floor);
 
+		/// <summary>Tiles no other drill may enter. A gliding drill also claims the column it is moving into.</summary>
+		public Rectangle OccupiedTiles => Status == DrillStatus.Moving ? Rectangle.Union(BodyTiles, AreaAt(Left + Direction, Floor)) : BodyTiles;
+
 		public int FrontColumn => Direction > 0 ? Left + WidthTiles : Left - 1;
 
 		public static Rectangle AreaAt(int left, int floor) => new Rectangle(left, floor - BodyHeightTiles + 1, WidthTiles, BodyHeightTiles);

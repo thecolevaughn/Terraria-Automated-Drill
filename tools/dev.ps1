@@ -5,6 +5,7 @@ Build and test helper.
   powershell -File tools\dev.ps1 test      build, then run the headless server tests (including a restart)
   powershell -File tools\dev.ps1 ui        build, then open the game and let the test driver click through it
   powershell -File tools\dev.ps1 mp        build, then run a dedicated server with two game clients
+  powershell -File tools\dev.ps1 gif       build, record a playthrough and write assets\gameplay.gif (needs ffmpeg)
 
 Nothing here reads or writes your real Terraria saves or mod list.
 #>
@@ -179,6 +180,24 @@ function Invoke-Multiplayer {
     }
 }
 
+# Frames are one per six game ticks, so 10 per second plays at true speed. No dithering: it would
+# defeat GIF compression on pixel art.
+function ConvertTo-Gif {
+    $ffmpeg = (Get-Command ffmpeg -ErrorAction SilentlyContinue).Source
+    if (-not $ffmpeg) { $ffmpeg = "$env:LOCALAPPDATA\Microsoft\WinGet\Links\ffmpeg.exe" }
+    if (-not (Test-Path $ffmpeg)) {
+        # A fresh winget install is not on PATH until the shell restarts, and may have no alias yet.
+        $ffmpeg = (Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter ffmpeg.exe -ErrorAction SilentlyContinue | Select-Object -First 1).FullName
+    }
+    if (-not $ffmpeg) { throw 'ffmpeg is needed to make the GIF (winget install Gyan.FFmpeg)' }
+    $out = Join-Path $repo 'assets\gameplay.gif'
+    New-Item -ItemType Directory -Force (Split-Path $out) | Out-Null
+    $filter = 'split[a][b];[a]palettegen=max_colors=128:stats_mode=full[p];[b][p]paletteuse=dither=none:diff_mode=rectangle'
+    & $ffmpeg -y -v error -framerate 10 -i (Join-Path $Sandbox 'shots\gif\frames\frame%04d.png') -vf $filter -loop 0 $out
+    if ($LASTEXITCODE -ne 0) { throw 'ffmpeg failed' }
+    'wrote {0} ({1:n1} MB)' -f $out, ((Get-Item $out).Length / 1MB)
+}
+
 Build
 if ($Command -eq 'mp') {
     Set-Content "$save\Mods\enabled.json" '["AutomatedDrill","AutomatedDrillTests"]' -Encoding ascii
@@ -191,8 +210,10 @@ if ($Command -in 'ui', 'gif') {
     Set-Content "$save\Mods\enabled.json" '["AutomatedDrill","AutomatedDrillTests"]' -Encoding ascii
     $script:failed = $false
     Confirm-DemoWorld
-    Invoke-Client $Command
+    if ($Command -eq 'gif') { Remove-Item (Join-Path $Sandbox 'shots\gif') -Recurse -Force -ErrorAction SilentlyContinue }
+    Invoke-Client $Command 600
     if ($script:failed) { exit 1 }
+    if ($Command -eq 'gif') { ConvertTo-Gif }
 }
 if ($Command -eq 'test') {
     Set-Content "$save\Mods\enabled.json" '["AutomatedDrill","AutomatedDrillTests"]' -Encoding ascii

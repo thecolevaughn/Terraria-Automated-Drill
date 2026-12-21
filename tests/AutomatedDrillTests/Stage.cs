@@ -71,9 +71,9 @@ namespace AutomatedDrillTests
 				}
 			}
 
-			// Water above the path, lava below it: both spill into the tunnel once it is opened.
-			Pool(Face + 14, floor - 6, 4, 3, LiquidID.Water);
-			Pool(Face + 26, floor - 6, 4, 3, LiquidID.Lava);
+			// A lava pocket in the path, and water high above that only the wide head reaches.
+			Pool(Face + 10, floor - 1, 2, 2, LiquidID.Lava);
+			Pool(Face + 18, floor - 6, 6, 3, LiquidID.Water);
 
 			// Small alcoves with torches along the route light the tunnel as it opens up.
 			for (int x = Face + 3; x < right - 4; x += 7) {

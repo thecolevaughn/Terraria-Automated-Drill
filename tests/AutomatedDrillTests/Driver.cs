@@ -272,13 +272,42 @@ namespace AutomatedDrillTests
 		// ------------------------------------------------------------------ screenshots and recording
 
 		private static string _pendingShot;
+		// Recording crops _recordArea out of the frame and enlarges it _recordScale times without smoothing,
+		// so a close up of the world and a full size view of the window can share one frame size.
 		private static bool _recording;
 		private static Rectangle _recordArea;
+		private static int _recordScale = 1;
 		private static int _recordEvery = 3;
 		private static int _lastRecordedTick = -1000;
+		private static Point _frameSize;
+		private static Vector2? _camera;
 		private static readonly List<Color[]> Frames = new();
 
 		private static void Shot(string name) => _pendingShot = name;
+
+		/// <summary>Holds the view still (or lets it follow the player again when null).</summary>
+		public override void ModifyScreenPosition()
+		{
+			if (_camera is Vector2 camera) {
+				Main.screenPosition = camera;
+			}
+		}
+
+		private static Color[] Enlarge(Color[] source, int width, int height, int scale)
+		{
+			if (scale == 1) {
+				return source;
+			}
+
+			var result = new Color[width * scale * height * scale];
+			for (int y = 0; y < height * scale; y++) {
+				for (int x = 0; x < width * scale; x++) {
+					result[y * width * scale + x] = source[y / scale * width + x / scale];
+				}
+			}
+
+			return result;
+		}
 
 		private static void AfterDraw(GameTime time)
 		{
@@ -294,7 +323,8 @@ namespace AutomatedDrillTests
 				_lastRecordedTick = (int)Main.GameUpdateCount;
 				var frame = new Color[_recordArea.Width * _recordArea.Height];
 				device.GetBackBufferData(_recordArea, frame, 0, frame.Length);
-				Frames.Add(frame);
+				Frames.Add(Enlarge(frame, _recordArea.Width, _recordArea.Height, _recordScale));
+				_frameSize = new Point(_recordArea.Width * _recordScale, _recordArea.Height * _recordScale);
 			}
 
 			if (_pendingShot is not null) {
@@ -321,7 +351,7 @@ namespace AutomatedDrillTests
 		private static void WriteFrames(string folder)
 		{
 			for (int i = 0; i < Frames.Count; i++) {
-				SavePng(Path.Combine(OutputDir, folder, $"frame{i:D4}.png"), Frames[i], _recordArea.Width, _recordArea.Height);
+				SavePng(Path.Combine(OutputDir, folder, $"frame{i:D4}.png"), Frames[i], _frameSize.X, _frameSize.Y);
 			}
 
 			Log($"wrote {Frames.Count} frames");

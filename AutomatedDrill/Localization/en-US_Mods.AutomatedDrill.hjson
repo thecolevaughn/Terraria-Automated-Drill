@@ -46,7 +46,7 @@ UI: {
 	SortKind: Sort: kind
 	SortName: Sort: name
 	SortCount: Sort: count
-	Cargo: Cargo: {0} items, {1} kinds
+	Cargo: Cargo: {0} items  |  Types: {1}
 	HeadStats: "{0} - {1} tall, {2}% power"
 	SwapHint: Click to fit the head you are holding
 	Left: left

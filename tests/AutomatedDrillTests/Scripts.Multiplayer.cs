@@ -240,10 +240,5 @@ namespace AutomatedDrillTests
 			foreach (var step in Until(() => Signalled("a-done"), "the first player to finish")) yield return step;
 			Signal("b-done");
 		}
-
-		private static IEnumerator GifScript()
-		{
-			yield break;
-		}
 	}
 }

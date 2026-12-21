@@ -87,9 +87,19 @@ namespace AutomatedDrill.Common.Mining
 			return TileVerdict.Mine;
 		}
 
+		private static bool IsSign(int x, int y) => Main.tile[x, y].HasTile && Main.tileSign[Main.tile[x, y].TileType];
+
+		private static bool IsHangingSign(int x, int y) => IsSign(x, y) && Main.tile[x, y].TileType != TileID.Tombstones;
+
 		private static bool IsProtected(int x, int y, int type)
 		{
 			if (Protected.Contains(type) || Main.tileContainer[type] || TileID.Sets.BasicChest[type] || TileID.Sets.BasicDresser[type]) {
+				return true;
+			}
+
+			// Signs and gravestones carry text, and dropping one loses it: spare them and whatever holds them up.
+			// Gravestones only ever stand on the ground; signs can also hang from a ceiling or a side.
+			if (Main.tileSign[type] || IsSign(x, y - 1) || IsHangingSign(x, y + 1) || IsHangingSign(x - 1, y) || IsHangingSign(x + 1, y)) {
 				return true;
 			}
 

@@ -165,6 +165,7 @@ namespace AutomatedDrillTests
 
 			Mining();
 			Obstructions();
+			FurnitureAndSigns();
 			ModdedBlocks();
 			Liquids();
 			Heads();
@@ -256,6 +257,52 @@ namespace AutomatedDrillTests
 			drill = Arena(floor, x: Main.maxTilesX - 60);
 			Start(drill, 800);
 			Check("stops at the edge of the world", drill.Status == DrillStatus.Blocked && drill.Reason == BlockReason.WorldEdge, $"{drill.Status}/{drill.Reason}");
+			Remove(drill);
+		}
+
+		private static void FurnitureAndSigns()
+		{
+			const int floor = 145;
+
+			Drill drill = Arena(floor);
+			Fill(303, floor + 1, 30, 1, TileID.Stone);
+			WorldGen.PlaceTile(307, floor, TileID.WorkBenches, mute: true);
+			WorldGen.PlaceTile(311, floor, TileID.Platforms, mute: true);
+			WorldGen.PlaceTile(313, floor, TileID.Torches, mute: true);
+			bool placed = Main.tile[307, floor].HasTile && Main.tile[311, floor].HasTile && Main.tile[313, floor].HasTile;
+			Start(drill, 700);
+			Check("mines furniture, platforms and torches in its path", placed && Solid(303, floor - 2, 14, 3) == 0, $"placed={placed} left={drill.Left}");
+			Check("and keeps what they drop", Stored(drill, ItemID.WorkBench) == 1 && Stored(drill, ItemID.WoodPlatform) == 1 && Stored(drill, ItemID.Torch) == 1,
+				string.Join(", ", Cargo(drill).Entries.Select(e => $"{e.Count} {e.Item.Name}")));
+			Remove(drill);
+
+			// A sign standing on the floor and a gravestone: float past both.
+			drill = Arena(floor);
+			Fill(303, floor + 1, 30, 1, TileID.Stone);
+			WorldGen.PlaceSign(307, floor, TileID.Signs);
+			WorldGen.PlaceSign(311, floor - 1, TileID.Tombstones);
+			Fill(313, floor, 1, 1, TileID.Dirt);
+			int text = Sign.ReadSign(307, floor);
+			if (text >= 0) {
+				Sign.TextSign(text, "keep me");
+			}
+
+			placed = Main.tile[307, floor].TileType == TileID.Signs && Main.tile[311, floor].HasTile && Main.tile[311, floor].TileType == TileID.Tombstones;
+			Start(drill, 700);
+			Check("floats past a standing sign and keeps its text", placed && drill.Left > 312 && Main.tile[307, floor].TileType == TileID.Signs && Main.tile[307, floor].HasTile
+				&& text >= 0 && Main.sign[text]?.text == "keep me", $"placed={placed} left={drill.Left} sign={text}");
+			Check("and past a gravestone, still mining beyond it", Main.tile[311, floor].HasTile && !Main.tile[313, floor].HasTile);
+			Remove(drill);
+
+			// A sign hanging on the side of a block: that block stays.
+			drill = Arena(floor);
+			Fill(310, floor - 2, 1, 3, TileID.Stone);
+			// Anchored to its right: the game places it just left of the given spot.
+			WorldGen.PlaceSign(309, floor - 2, TileID.Signs);
+			placed = Main.tile[309, floor - 2].HasTile && Main.tile[309, floor - 2].TileType == TileID.Signs;
+			Start(drill, 700);
+			Check("will not dig out the block a sign hangs on", placed && drill.Status == DrillStatus.Blocked && drill.Reason == BlockReason.Protected
+				&& Solid(310, floor - 2, 1, 3) == 3 && Main.tile[309, floor - 2].HasTile, $"placed={placed} {drill.Status}/{drill.Reason}");
 			Remove(drill);
 		}
 

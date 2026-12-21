@@ -24,6 +24,9 @@ namespace AutomatedDrill.Common.Drills
 
 		/// <summary>Who last held the drill, shown by /drill list.</summary>
 		public string Owner = "";
+
+		/// <summary>Counts pick ups. An item made before the latest one may not decide which head is fitted.</summary>
+		public int Generation;
 	}
 
 	/// <summary>Owns every drill in the current world.</summary>
@@ -91,12 +94,14 @@ namespace AutomatedDrill.Common.Drills
 
 		public override void SaveWorldData(TagCompound tag)
 		{
+			// Empty records of picked up drills are kept too: they remember which head the drill really has.
 			var cargo = Records
-				.Where(pair => !pair.Value.Storage.IsEmpty || Drills.ContainsKey(pair.Key))
+				.Where(pair => !pair.Value.Storage.IsEmpty || pair.Value.Generation > 0 || Drills.ContainsKey(pair.Key))
 				.Select(pair => new TagCompound {
 					["id"] = pair.Key.ToString(),
 					["head"] = pair.Value.HeadName,
 					["owner"] = pair.Value.Owner,
+					["generation"] = pair.Value.Generation,
 					["storage"] = pair.Value.Storage.Save(),
 				})
 				.ToList();
@@ -129,6 +134,7 @@ namespace AutomatedDrill.Common.Drills
 				Records[id] = new CargoRecord {
 					HeadName = saved.GetString("head"),
 					Owner = saved.GetString("owner"),
+					Generation = saved.GetInt("generation"),
 					Storage = DrillStorage.Load(saved.GetCompound("storage")),
 				};
 			}

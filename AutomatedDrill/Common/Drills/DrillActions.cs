@@ -74,7 +74,11 @@ namespace AutomatedDrill.Common.Drills
 			}
 
 			CargoRecord record = DrillSystem.RecordFor(key.Id);
-			record.HeadName = MiningHeadItem.Resolve(key.HeadName).FullName;
+			// The item says which head it carries, unless it is an old copy (from /drill recover, say). Letting an
+			// old copy restore a head that has since been swapped out would mint spare heads.
+			string head = key.Generation < record.Generation ? record.HeadName : key.HeadName;
+			record.Generation = Math.Max(record.Generation, key.Generation);
+			record.HeadName = MiningHeadItem.Resolve(head).FullName;
 			record.Owner = player.name;
 			drill = new Drill {
 				Id = key.Id,
@@ -135,12 +139,9 @@ namespace AutomatedDrill.Common.Drills
 			CargoRecord record = DrillSystem.RecordFor(id);
 			record.HeadName = drill.HeadName;
 			record.Owner = player.name;
+			record.Generation++;
 			key = KeyFor(id, record);
 			DrillSystem.Drills.Remove(id);
-			if (record.Storage.IsEmpty) {
-				DrillSystem.Records.Remove(id);
-			}
-
 			DrillNet.SendRemoved(id);
 			return null;
 		}
@@ -150,6 +151,7 @@ namespace AutomatedDrill.Common.Drills
 			WorldId = WorldId,
 			CargoCount = record.Storage.TotalCount,
 			HeadName = record.HeadName,
+			Generation = record.Generation,
 		};
 
 		public static string InstallHead(Player player, Guid id, string headName, out string removedHead)

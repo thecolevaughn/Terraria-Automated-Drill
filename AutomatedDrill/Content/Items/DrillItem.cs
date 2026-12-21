@@ -64,6 +64,7 @@ namespace AutomatedDrill.Content.Items
 			tag["world"] = Key.WorldId.ToString();
 			tag["count"] = Key.CargoCount;
 			tag["head"] = Key.HeadName ?? "";
+			tag["generation"] = Key.Generation;
 		}
 
 		public override void LoadData(TagCompound tag)
@@ -72,6 +73,7 @@ namespace AutomatedDrill.Content.Items
 			Guid.TryParse(tag.GetString("world"), out Key.WorldId);
 			Key.CargoCount = tag.GetLong("count");
 			Key.HeadName = tag.GetString("head");
+			Key.Generation = tag.GetInt("generation");
 		}
 
 		public override void NetSend(BinaryWriter writer) => Key.Write(writer);

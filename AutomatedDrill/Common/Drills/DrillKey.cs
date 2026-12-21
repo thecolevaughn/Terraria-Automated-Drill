@@ -14,12 +14,16 @@ namespace AutomatedDrill.Common.Drills
 		public long CargoCount;
 		public string HeadName;
 
+		/// <summary>How many times the drill had been picked up when this item was made. Marks out-of-date copies.</summary>
+		public int Generation;
+
 		public readonly void Write(BinaryWriter writer)
 		{
 			writer.Write(Id.ToByteArray());
 			writer.Write(WorldId.ToByteArray());
 			writer.Write(CargoCount);
 			writer.Write(HeadName ?? "");
+			writer.Write(Generation);
 		}
 
 		public static DrillKey Read(BinaryReader reader) => new DrillKey {
@@ -27,6 +31,7 @@ namespace AutomatedDrill.Common.Drills
 			WorldId = new Guid(reader.ReadBytes(16)),
 			CargoCount = reader.ReadInt64(),
 			HeadName = reader.ReadString(),
+			Generation = reader.ReadInt32(),
 		};
 	}
 }

@@ -11,6 +11,7 @@ using Terraria;
 using Terraria.ID;
 using Terraria.IO;
 using Terraria.ModLoader;
+using Terraria.ModLoader.IO;
 
 namespace AutomatedDrillTests
 {
@@ -379,6 +380,8 @@ namespace AutomatedDrillTests
 				copy.Entries.Any(e => e.Item.prefix == PrefixID.Legendary) &&
 				copy.Entries.Any(e => e.Item.ModItem is ChargedGem { Charge: 9 }));
 
+			Unloaded();
+
 			var huge = new DrillStorage();
 			for (int i = 0; i < 4000; i++) {
 				var item = new Item(ModContent.ItemType<ChargedGem>());
@@ -391,6 +394,38 @@ namespace AutomatedDrillTests
 			Check("large holds are split into packet-sized chunks", chunks.Count > 1 && chunks.All(c => c.Length < 60000), $"chunks={chunks.Count} largest={chunks.Max(c => c.Length)}");
 			var received = chunks.SelectMany(c => DrillStorage.ReadNetworkChunk(new BinaryReader(new MemoryStream(c)))).ToList();
 			Check("chunks rebuild the whole hold", received.Count == 4000 && ((ChargedGem)received[1234].Item.ModItem).Charge >= 0 && received.Sum(e => e.Count) == 4000);
+		}
+
+		/// <summary>Cargo from a mod that has since been disabled must come back unchanged when the mod does.</summary>
+		private static void Unloaded()
+		{
+			static TagCompound Missing(string name, long count) => new TagCompound {
+				["item"] = new TagCompound { ["mod"] = "AModThatIsNotHere", ["name"] = name, ["data"] = new TagCompound { ["charge"] = 5 } },
+				["count"] = count,
+			};
+
+			var tag = new TagCompound { ["entries"] = new List<TagCompound> { Missing("Widget", 30), Missing("Gadget", 4) } };
+			DrillStorage storage = DrillStorage.Load(tag);
+			Check("keeps items of a missing mod", storage.Entries.Count == 2 && storage.TotalCount == 34, $"entries={storage.Entries.Count} total={storage.TotalCount}");
+
+			// tModLoader saves a placeholder wrapped around the original.
+			var saved = storage.Save().GetList<TagCompound>("entries").Select(e => (Original: e.GetCompound("item").GetCompound("data"), Count: e.GetLong("count"))).ToList();
+			Check("and saves them back with their original names and data", saved.Count == 2
+				&& saved[0].Original.GetString("mod") == "AModThatIsNotHere" && saved[0].Original.GetString("name") == "Widget"
+				&& saved[0].Original.GetCompound("data").GetInt("charge") == 5 && saved[0].Count == 30
+				&& saved[1].Original.GetString("name") == "Gadget" && saved[1].Count == 4);
+
+			Check("can stream them to a client", storage.ToNetworkChunks().SelectMany(c => DrillStorage.ReadNetworkChunk(new BinaryReader(new MemoryStream(c)))).Count() == 2);
+
+			// The same wrapper around an item whose mod is present stands in for re-enabling the mod.
+			var gem = new Item(ModContent.ItemType<ChargedGem>());
+			((ChargedGem)gem.ModItem).Charge = 42;
+			var returned = new TagCompound { ["entries"] = new List<TagCompound> { new TagCompound {
+				["item"] = new TagCompound { ["mod"] = "ModLoader", ["name"] = "UnloadedItem", ["data"] = ItemIO.Save(gem) },
+				["count"] = 30L,
+			} } };
+			StorageEntry back = DrillStorage.Load(returned).Entries.FirstOrDefault();
+			Check("and turns them back into the real item when the mod returns", back is { Item.ModItem: ChargedGem { Charge: 42 }, Count: 30 }, back?.Item.Name ?? "nothing");
 		}
 
 		private static void PickUpAndReplace()
@@ -430,7 +465,43 @@ namespace AutomatedDrillTests
 			Check("take all empties the hold exactly", Cargo(again).IsEmpty && all.Sum(i => i.stack) == held - 5);
 			Reach(again);
 			DrillActions.PickUp(_player, again.Id, out DrillKey empty);
-			Check("an empty drill leaves no record behind", empty.CargoCount == 0 && !DrillSystem.Records.ContainsKey(empty.Id));
+			Check("an emptied drill reports no cargo and is not offered for recovery",
+				empty.CargoCount == 0 && !DrillActions.StoredKeys().Any(k => k.Id == empty.Id));
+			OldCopies(floor);
+		}
+
+		/// <summary>/drill recover can leave two items for one drill; the older one must not bring back a swapped-out head.</summary>
+		private static void OldCopies(int floor)
+		{
+			Clear(330, floor - 6, 12, 8);
+			Stand(334, floor);
+			var fresh = new DrillKey { Id = Guid.NewGuid(), HeadName = "AutomatedDrill/AdvancedHead" };
+			DrillActions.Deploy(_player, fresh, 334, floor, 1, out Drill drill);
+			Cargo(drill).Add(new Item(ItemID.GoldOre, 5));
+			Reach(drill);
+			DrillActions.PickUp(_player, drill.Id, out DrillKey original);
+			DrillKey copy = DrillActions.StoredKeys().First(k => k.Id == fresh.Id);
+
+			Stand(334, floor);
+			DrillActions.Deploy(_player, original, 334, floor, 1, out drill);
+			Reach(drill);
+			DrillActions.InstallHead(_player, drill.Id, "AutomatedDrill/StandardHead", out _);
+			Reach(drill);
+			DrillActions.PickUp(_player, drill.Id, out DrillKey current);
+
+			Stand(334, floor);
+			DrillActions.Deploy(_player, copy, 334, floor, 1, out drill);
+			Check("an old copy of the item cannot bring back a swapped-out head", drill is not null && drill.Head is StandardHead, drill?.HeadName ?? "not placed");
+			Reach(drill);
+			DrillActions.PickUp(_player, drill.Id, out _);
+
+			// An emptied drill item may move to another world, change heads there, and come back.
+			current.Generation += 2;
+			current.HeadName = "AutomatedDrill/WideHead";
+			Stand(334, floor);
+			DrillActions.Deploy(_player, current, 334, floor, 1, out drill);
+			Check("a newer item still decides its own head", drill is not null && drill.Head is WideHead, drill?.HeadName ?? "not placed");
+			Remove(drill);
 		}
 
 		private static void MultipleDrills()
@@ -487,18 +558,18 @@ namespace AutomatedDrillTests
 		private static void Serialisation()
 		{
 			var item = new Item(ModContent.ItemType<DrillItem>());
-			var key = new DrillKey { Id = Guid.NewGuid(), WorldId = Guid.NewGuid(), CargoCount = 123456789L, HeadName = "AutomatedDrill/WideHead" };
+			var key = new DrillKey { Id = Guid.NewGuid(), WorldId = Guid.NewGuid(), CargoCount = 123456789L, HeadName = "AutomatedDrill/WideHead", Generation = 7 };
 			((DrillItem)item.ModItem).Key = key;
 
 			Item loaded = Terraria.ModLoader.IO.ItemIO.Load(Terraria.ModLoader.IO.ItemIO.Save(item));
 			DrillKey saved = ((DrillItem)loaded.ModItem).Key;
-			Check("the drill item survives saving", saved.Id == key.Id && saved.WorldId == key.WorldId && saved.CargoCount == key.CargoCount && saved.HeadName == key.HeadName);
+			Check("the drill item survives saving", saved.Id == key.Id && saved.WorldId == key.WorldId && saved.CargoCount == key.CargoCount && saved.HeadName == key.HeadName && saved.Generation == 7);
 
 			using var stream = new MemoryStream();
 			Terraria.ModLoader.IO.ItemIO.Send(item, new BinaryWriter(stream));
 			stream.Position = 0;
 			DrillKey sent = ((DrillItem)Terraria.ModLoader.IO.ItemIO.Receive(new BinaryReader(stream)).ModItem).Key;
-			Check("the drill item survives the network", sent.Id == key.Id && sent.CargoCount == key.CargoCount && sent.HeadName == key.HeadName);
+			Check("the drill item survives the network", sent.Id == key.Id && sent.CargoCount == key.CargoCount && sent.HeadName == key.HeadName && sent.Generation == 7);
 			Check("cloning the item keeps its key", ((DrillItem)item.Clone().ModItem).Key.Id == key.Id);
 		}
 
